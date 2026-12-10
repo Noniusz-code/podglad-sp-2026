@@ -170,6 +170,9 @@
     if (kind === 'lista') {
       var email = data.get('email'); data = new FormData();
       data.append('fields[email]', email); data.append('ml-submit', '1'); data.append('anticsrf', 'true');
+      /* osobna, dobrowolna zgoda marketingowa: pole własne w MailerLite o nazwie zgoda_marketingowa */
+      var mk = d.querySelector('[name=marketing][form=' + (f.id || '_') + ']') || f.querySelector('[name=marketing]');
+      data.append('fields[zgoda_marketingowa]', mk && mk.checked ? 'tak' : 'nie');
     }
     fetch(url, { method: 'POST', body: data, headers: { Accept: 'application/json' } })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok && j.success !== false, j: j }; }); })
@@ -177,6 +180,7 @@
         busy(f, false);
         if (!res.ok) throw new Error('send');
         f.reset();
+        var mk2 = d.querySelector('[name=marketing][form=' + (f.id || '_') + ']'); if (mk2) mk2.checked = false;
         if (kind === 'audyt') {
           msg(f, 'Dziękujemy. Zgłoszenie dotarło, odezwiemy się, żeby umówić rozmowę.', true);
           track('generate_lead', { form: 'audyt' });

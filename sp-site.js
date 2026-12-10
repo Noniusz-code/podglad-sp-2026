@@ -8,7 +8,8 @@
     clarity: 'XXXXXXXXXX',                     /* Microsoft Clarity, identyfikator projektu */
     linkedin: 'XXXXXXX',                       /* LinkedIn Insight Tag, partner ID */
     formspree: 'https://formspree.io/f/XXXXXXXX', /* formularz audytu i kontaktu */
-    mailerlite: 'https://assets.mailerlite.com/jsonp/XXXXXX/forms/XXXXXXXXXX/subscribe' /* zapis na listę kontrolną */
+    mailerlite: 'https://assets.mailerlite.com/jsonp/XXXXXX/forms/XXXXXXXXXX/subscribe', /* zapis na listę kontrolną */
+    newsletter: 'https://assets.mailerlite.com/jsonp/XXXXXX/forms/XXXXXXXXXX/subscribe' /* blog na e-mail: osobny formularz MailerLite */
   };
   var KEY = 'sp_consent', VER = 1, MAX_AGE = 365 * 24 * 3600 * 1000;
   var isSet = function (v) { return v && !/XXXX/.test(v); };
@@ -163,15 +164,15 @@
     if (!kind) return;
     e.preventDefault();
     if (f.querySelector('[name=_gotcha]') && f.querySelector('[name=_gotcha]').value) return;
-    var url = kind === 'audyt' ? CFG.formspree : CFG.mailerlite;
+    var url = (kind === 'audyt' || kind === 'wspolpraca') ? CFG.formspree : (kind === 'newsletter' ? CFG.newsletter : CFG.mailerlite);
     if (!isSet(url)) { msg(f, 'Formularz zostanie podłączony przed publikacją strony. Napisz do nas: contact@starpeoplestudio.com', false); return; }
     busy(f, true);
     var data = new FormData(f);
-    if (kind === 'lista') {
+    if (kind === 'lista' || kind === 'newsletter') {
       var email = data.get('email'); data = new FormData();
       data.append('fields[email]', email); data.append('ml-submit', '1'); data.append('anticsrf', 'true');
       /* osobna, dobrowolna zgoda marketingowa: pole własne w MailerLite o nazwie zgoda_marketingowa */
-      var mk = d.querySelector('[name=marketing][form=' + (f.id || '_') + ']') || f.querySelector('[name=marketing]');
+      var mk = d.querySelector('[name=marketing][form=' + (f.id || '_') + ']') || f.querySelector('[name=marketing]') || f.querySelector('[name=zgoda_marketingowa]');
       data.append('fields[zgoda_marketingowa]', mk && mk.checked ? 'tak' : 'nie');
     }
     fetch(url, { method: 'POST', body: data, headers: { Accept: 'application/json' } })
@@ -181,7 +182,13 @@
         if (!res.ok) throw new Error('send');
         f.reset();
         var mk2 = d.querySelector('[name=marketing][form=' + (f.id || '_') + ']'); if (mk2) mk2.checked = false;
-        if (kind === 'audyt') {
+        if (kind === 'wspolpraca') {
+          msg(f, 'Dziękujemy. Propozycja dotarła, odpowiemy w ciągu dwóch dni roboczych.', true);
+          track('generate_lead', { form: 'wspolpraca' });
+        } else if (kind === 'newsletter') {
+          msg(f, 'Sprawdź skrzynkę: wysłaliśmy link do potwierdzenia zapisu.', true);
+          track('sign_up', { method: 'blog_newsletter' });
+        } else if (kind === 'audyt') {
           msg(f, 'Dziękujemy. Zgłoszenie dotarło, odezwiemy się, żeby umówić rozmowę.', true);
           track('generate_lead', { form: 'audyt' });
         } else {
